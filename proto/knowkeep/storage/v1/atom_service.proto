@@ -1,0 +1,153 @@
+syntax = "proto3";
+
+package knowkeep.storage.v1;
+
+option go_package = "github.com/cv70/knowkeep/gen/go/knowkeep/storage/v1;storagev1";
+
+import "google/protobuf/timestamp.proto";
+
+// ============================================================
+// Core Data Model
+// ============================================================
+
+enum AtomType {
+  ATOM_TYPE_UNSPECIFIED = 0;
+  ATOM_TYPE_CHAT_MESSAGE = 1;
+  ATOM_TYPE_BOOKMARK = 2;
+  ATOM_TYPE_NOTE = 3;
+  ATOM_TYPE_DOCUMENT = 4;
+  ATOM_TYPE_AUDIO_TRANSCRIPT = 5;
+  ATOM_TYPE_WEB_CLIPPING = 6;
+  ATOM_TYPE_EMAIL = 7;
+  ATOM_TYPE_CALENDAR_EVENT = 8;
+  ATOM_TYPE_CODE_SNIPPET = 9;
+  ATOM_TYPE_IMAGE = 10;
+}
+
+enum AtomState {
+  ATOM_STATE_UNSPECIFIED = 0;
+  ATOM_STATE_PENDING = 1;
+  ATOM_STATE_PROCESSING = 2;
+  ATOM_STATE_ACTIVE = 3;
+  ATOM_STATE_ARCHIVED = 4;
+  ATOM_STATE_DELETED = 5;
+}
+
+message KnowledgeAtom {
+  string atom_id = 1;
+  string tenant_id = 2;
+  string user_id = 3;
+  AtomType atom_type = 4;
+  AtomState state = 5;
+
+  string title = 10;
+  string content_markdown = 11;
+  string content_plaintext = 12;
+  string language_code = 13;
+
+  string source_connector_id = 20;
+  string source_uri = 21;
+  string source_fingerprint = 22;
+
+  google.protobuf.Timestamp occurred_at = 30;
+  google.protobuf.Timestamp ingested_at = 31;
+  google.protobuf.Timestamp updated_at = 32;
+
+  repeated string tag_ids = 40;
+  repeated string collection_ids = 41;
+  map<string, string> custom_attrs = 42;
+
+  int64 version = 50;
+}
+
+message CreateAtomRequest {
+  string tenant_id = 1;
+  string user_id = 2;
+  AtomType atom_type = 3;
+  string title = 4;
+  string content_markdown = 5;
+  string content_plaintext = 6;
+  string language_code = 7;
+  string source_connector_id = 8;
+  string source_uri = 9;
+  string source_fingerprint = 10;
+  google.protobuf.Timestamp occurred_at = 11;
+  repeated string tag_ids = 12;
+  map<string, string> custom_attrs = 13;
+}
+
+message CreateAtomResponse {
+  KnowledgeAtom atom = 1;
+}
+
+message GetAtomRequest {
+  string tenant_id = 1;
+  string atom_id = 2;
+}
+
+message GetAtomResponse {
+  KnowledgeAtom atom = 1;
+}
+
+message ListAtomsRequest {
+  string tenant_id = 1;
+  string user_id = 2;
+  AtomType atom_type = 3;
+  AtomState state = 4;
+  int32 page_size = 10;
+  string page_token = 11;
+  google.protobuf.Timestamp start_time = 12;
+  google.protobuf.Timestamp end_time = 13;
+}
+
+message ListAtomsResponse {
+  repeated KnowledgeAtom atoms = 1;
+  string next_page_token = 2;
+  int32 total_count = 3;
+}
+
+message UpdateAtomRequest {
+  string tenant_id = 1;
+  string atom_id = 2;
+  string title = 3;
+  string content_markdown = 4;
+  string content_plaintext = 5;
+  string language_code = 6;
+  AtomState state = 7;
+  repeated string tag_ids = 8;
+  map<string, string> custom_attrs = 9;
+  int64 version = 10;
+}
+
+message UpdateAtomResponse {
+  KnowledgeAtom atom = 1;
+}
+
+message DeleteAtomRequest {
+  string tenant_id = 1;
+  string atom_id = 2;
+  bool hard_delete = 3;
+}
+
+message DeleteAtomResponse {
+  bool success = 1;
+}
+
+message BatchCreateAtomsRequest {
+  string tenant_id = 1;
+  repeated CreateAtomRequest atoms = 2;
+}
+
+message BatchCreateAtomsResponse {
+  repeated KnowledgeAtom atoms = 1;
+  repeated string failed_indices = 2;
+}
+
+service KnowledgeAtomService {
+  rpc CreateAtom(CreateAtomRequest) returns (CreateAtomResponse);
+  rpc GetAtom(GetAtomRequest) returns (GetAtomResponse);
+  rpc ListAtoms(ListAtomsRequest) returns (ListAtomsResponse);
+  rpc UpdateAtom(UpdateAtomRequest) returns (UpdateAtomResponse);
+  rpc DeleteAtom(DeleteAtomRequest) returns (DeleteAtomResponse);
+  rpc BatchCreateAtoms(BatchCreateAtomsRequest) returns (BatchCreateAtomsResponse);
+}

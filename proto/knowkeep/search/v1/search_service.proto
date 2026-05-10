@@ -1,0 +1,59 @@
+syntax = "proto3";
+
+package knowkeep.search.v1;
+
+option go_package = "github.com/cv70/knowkeep/gen/go/knowkeep/search/v1;searchv1";
+
+import "google/protobuf/timestamp.proto";
+import "knowkeep/storage/v1/atom_service.proto";
+
+message SearchRequest {
+  string tenant_id = 1;
+  string query = 2;
+
+  // Filters
+  string user_id = 3;
+  knowkeep.storage.v1.AtomType atom_type = 4;
+  google.protobuf.Timestamp start_time = 5;
+  google.protobuf.Timestamp end_time = 6;
+  repeated string tag_ids = 7;
+  repeated string entity_ids = 8;
+
+  // Search mode
+  enum SearchMode {
+    SEARCH_MODE_UNSPECIFIED = 0;
+    SEARCH_MODE_HYBRID = 1;     // full-text + vector + graph
+    SEARCH_MODE_FULLTEXT = 2;   // PostgreSQL FTS only
+    SEARCH_MODE_VECTOR = 3;     // Milvus ANN only
+    SEARCH_MODE_GRAPH = 4;      // Neo4j traversal only
+  }
+  SearchMode search_mode = 9;
+
+  int32 page_size = 20;
+  string page_token = 21;
+}
+
+message SearchResult {
+  knowkeep.storage.v1.KnowledgeAtom atom = 1;
+  double score = 2;
+  string snippet = 3;
+  map<string, double> source_scores = 4; // per-source contributions
+}
+
+message SearchResponse {
+  repeated SearchResult results = 1;
+  string next_page_token = 2;
+  int32 total_count = 3;
+  SearchMetadata metadata = 4;
+}
+
+message SearchMetadata {
+  int64 took_ms = 1;
+  string query_intent = 2;
+  repeated string extracted_entities = 3;
+  string temporal_range = 4;
+}
+
+service SearchService {
+  rpc Search(SearchRequest) returns (SearchResponse);
+}

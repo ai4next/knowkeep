@@ -1,0 +1,53 @@
+# KnowKeep — 通用个人知识库平台
+
+# Dependencies
+vendor/
+
+# Go
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+bin/
+gen/go/
+testbin/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.venv/
+.py311/
+.py312/
+py/.venv/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Docker
+deploy/data/
+
+# Proto
+*.pb.go
+*.pb.validate.go
+*.pb.gw.go
+
+# Claude
+.claude/

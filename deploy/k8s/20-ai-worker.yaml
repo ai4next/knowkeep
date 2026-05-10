@@ -1,0 +1,87 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-worker
+  namespace: knowkeep
+  labels:
+    app: knowkeep
+    component: ai-worker
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: knowkeep
+      component: ai-worker
+  template:
+    metadata:
+      labels:
+        app: knowkeep
+        component: ai-worker
+    spec:
+      containers:
+        - name: ai-worker
+          image: knowkeep/ai-worker:latest
+          imagePullPolicy: Always
+          envFrom:
+            - configMapRef:
+                name: knowkeep-config
+          env:
+            - name: NEO4J_USER
+              valueFrom:
+                secretKeyRef:
+                  name: knowkeep-neo4j-secret
+                  key: username
+            - name: NEO4J_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: knowkeep-neo4j-secret
+                  key: password
+          resources:
+            requests:
+              cpu: "1"
+              memory: "2Gi"
+              nvidia.com/gpu: "1"
+            limits:
+              cpu: "4"
+              memory: "8Gi"
+              nvidia.com/gpu: "1"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: migrate-job
+  namespace: knowkeep
+  labels:
+    app: knowkeep
+    component: migrate
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: knowkeep
+      component: migrate
+  template:
+    metadata:
+      labels:
+        app: knowkeep
+        component: migrate
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          image: knowkeep/migrate:latest
+          imagePullPolicy: Always
+          envFrom:
+            - configMapRef:
+                name: knowkeep-config
+          env:
+            - name: PGUSER
+              valueFrom:
+                secretKeyRef:
+                  name: knowkeep-db-secret
+                  key: username
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: knowkeep-db-secret
+                  key: password

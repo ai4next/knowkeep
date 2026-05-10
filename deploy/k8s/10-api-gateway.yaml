@@ -1,0 +1,86 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-gateway
+  namespace: knowkeep
+  labels:
+    app: knowkeep
+    component: api-gateway
+spec:
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: knowkeep
+      component: api-gateway
+  template:
+    metadata:
+      labels:
+        app: knowkeep
+        component: api-gateway
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: api-gateway
+          image: knowkeep/api-gateway:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+              name: http
+            - containerPort: 8081
+              name: grpc
+          envFrom:
+            - configMapRef:
+                name: knowkeep-config
+          env:
+            - name: PGUSER
+              valueFrom:
+                secretKeyRef:
+                  name: knowkeep-db-secret
+                  key: username
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: knowkeep-db-secret
+                  key: password
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "512Mi"
+            limits:
+              cpu: "2"
+              memory: "1Gi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-gateway
+  namespace: knowkeep
+spec:
+  selector:
+    app: knowkeep
+    component: api-gateway
+  ports:
+    - port: 80
+      targetPort: http
+      name: http
+    - port: 8081
+      targetPort: grpc
+      name: grpc
+  type: ClusterIP

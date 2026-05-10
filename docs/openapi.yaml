@@ -1,0 +1,280 @@
+openapi: "3.0.3"
+info:
+  title: KnowKeep API
+  description: 通用个人知识库平台 REST API
+  version: "0.1.0"
+  contact:
+    name: KnowKeep Team
+
+servers:
+  - url: http://localhost:8080
+    description: Development server
+
+paths:
+  /healthz:
+    get:
+      summary: Health check
+      operationId: healthz
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+
+  /api/v1/atoms:
+    post:
+      summary: Create a knowledge atom
+      operationId: createAtom
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAtomRequest"
+      responses:
+        "201":
+          description: Atom created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KnowledgeAtom"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          description: Duplicate content
+    get:
+      summary: List knowledge atoms
+      operationId: listAtoms
+      parameters:
+        - name: atom_type
+          in: query
+          schema: { type: string, enum: [chat_message, bookmark, note, document, email, web_clipping] }
+        - name: state
+          in: query
+          schema: { type: string, enum: [pending, processing, active, archived, deleted] }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 50 }
+        - name: offset
+          in: query
+          schema: { type: integer, default: 0 }
+      responses:
+        "200":
+          description: List of atoms
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  atoms:
+                    type: array
+                    items: { $ref: "#/components/schemas/KnowledgeAtom" }
+                  total: { type: integer }
+                  limit: { type: integer }
+                  offset: { type: integer }
+
+  /api/v1/atoms/search:
+    get:
+      summary: Search knowledge atoms
+      operationId: searchAtoms
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string }
+        - name: mode
+          in: query
+          schema: { type: string, enum: [hybrid, fulltext, vector, graph], default: hybrid }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 20 }
+      responses:
+        "200":
+          description: Search results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+                    items: { $ref: "#/components/schemas/SearchResult" }
+                  total: { type: integer }
+                  query: { type: string }
+                  mode: { type: string }
+
+  /api/v1/atoms/{id}:
+    get:
+      summary: Get an atom by ID
+      operationId: getAtom
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Atom details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KnowledgeAtom"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      summary: Update an atom
+      operationId: updateAtom
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAtomRequest"
+      responses:
+        "200":
+          description: Updated atom
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KnowledgeAtom"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Version conflict
+    delete:
+      summary: Delete an atom
+      operationId: deleteAtom
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: hard
+          in: query
+          schema: { type: boolean, default: false }
+      responses:
+        "200":
+          description: Deletion result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted: { type: boolean }
+
+  /api/v1/atoms/batch:
+    post:
+      summary: Batch create atoms
+      operationId: batchCreateAtoms
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                atoms:
+                  type: array
+                  items: { $ref: "#/components/schemas/CreateAtomRequest" }
+      responses:
+        "201":
+          description: Batch creation result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  atoms:
+                    type: array
+                    items: { $ref: "#/components/schemas/KnowledgeAtom" }
+                  created: { type: integer }
+                  duplicates: { type: integer }
+
+components:
+  schemas:
+    KnowledgeAtom:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        tenant_id: { type: string, format: uuid }
+        user_id: { type: string, format: uuid }
+        atom_type: { type: string }
+        state: { type: string }
+        title: { type: string }
+        content_markdown: { type: string }
+        content_plaintext: { type: string }
+        language_code: { type: string }
+        source_uri: { type: string }
+        source_fingerprint: { type: string }
+        occurred_at: { type: string, format: date-time }
+        ingested_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        version: { type: integer }
+
+    CreateAtomRequest:
+      type: object
+      required: [user_id, atom_type]
+      properties:
+        user_id: { type: string, format: uuid }
+        atom_type: { type: string }
+        title: { type: string }
+        content_markdown: { type: string }
+        content_plaintext: { type: string }
+        language_code: { type: string, default: "zh-CN" }
+        source_connector_id: { type: string }
+        source_uri: { type: string }
+        occurred_at: { type: string, format: date-time }
+        tag_ids:
+          type: array
+          items: { type: string, format: uuid }
+
+    UpdateAtomRequest:
+      type: object
+      properties:
+        title: { type: string }
+        content_markdown: { type: string }
+        content_plaintext: { type: string }
+        language_code: { type: string }
+        state: { type: string }
+        tag_ids:
+          type: array
+          items: { type: string, format: uuid }
+        version: { type: integer }
+
+    SearchResult:
+      type: object
+      properties:
+        atom:
+          $ref: "#/components/schemas/KnowledgeAtom"
+        score: { type: number, format: double }
+        snippet: { type: string }
+        source_scores:
+          type: object
+          additionalProperties: { type: number }
+
+  responses:
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error: { type: string }
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error: { type: string }

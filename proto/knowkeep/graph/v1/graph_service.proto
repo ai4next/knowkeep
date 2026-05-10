@@ -1,0 +1,91 @@
+syntax = "proto3";
+
+package knowkeep.graph.v1;
+
+option go_package = "github.com/cv70/knowkeep/gen/go/knowkeep/graph/v1;graphv1";
+
+// Entity types in the knowledge graph
+enum EntityType {
+  ENTITY_TYPE_UNSPECIFIED = 0;
+  ENTITY_TYPE_PERSON = 1;
+  ENTITY_TYPE_ORGANIZATION = 2;
+  ENTITY_TYPE_PROJECT = 3;
+  ENTITY_TYPE_TOPIC = 4;
+  ENTITY_TYPE_EVENT = 5;
+  ENTITY_TYPE_TECHNOLOGY = 6;
+  ENTITY_TYPE_CONCEPT = 7;
+  ENTITY_TYPE_MILESTONE = 8;
+  ENTITY_TYPE_DOCUMENT = 9;
+}
+
+// Relation types between entities
+enum RelationType {
+  RELATION_TYPE_UNSPECIFIED = 0;
+  RELATION_TYPE_MENTIONED_IN = 1;
+  RELATION_TYPE_WORKS_WITH = 2;
+  RELATION_TYPE_WORKS_AT = 3;
+  RELATION_TYPE_EXPERT_IN = 4;
+  RELATION_TYPE_PARTICIPATED_IN = 5;
+  RELATION_TYPE_INVOLVES = 6;
+  RELATION_TYPE_SUBTOPIC_OF = 7;
+  RELATION_TYPE_FOLLOW_UP_TO = 8;
+  RELATION_TYPE_LEARNED_ABOUT = 9;
+  RELATION_TYPE_REFERS_TO = 10;
+}
+
+message GraphEntity {
+  string entity_id = 1;
+  string tenant_id = 2;
+  EntityType entity_type = 3;
+  string name = 4;
+  repeated string aliases = 5;
+  map<string, string> attributes = 6;
+  double confidence = 7;
+  int32 mention_count = 8;
+  google.protobuf.Timestamp first_seen_at = 9;
+  google.protobuf.Timestamp last_seen_at = 10;
+}
+
+message GraphRelation {
+  string relation_id = 1;
+  string source_entity_id = 2;
+  string target_entity_id = 3;
+  RelationType relation_type = 4;
+  double confidence = 5;
+  int32 mention_count = 6;
+  map<string, string> properties = 7;
+  google.protobuf.Timestamp first_seen_at = 8;
+  google.protobuf.Timestamp last_seen_at = 9;
+}
+
+message ExtractEntitiesRequest {
+  string tenant_id = 1;
+  string atom_id = 2;
+  string content_plaintext = 3;
+  string language_code = 4;
+}
+
+message ExtractEntitiesResponse {
+  repeated GraphEntity entities = 1;
+  repeated GraphRelation relations = 2;
+  int64 processing_ms = 3;
+}
+
+message QueryGraphRequest {
+  string tenant_id = 1;
+  string query = 2;
+  repeated EntityType entity_types = 3;
+  int32 max_depth = 4;
+  int32 limit = 5;
+}
+
+message QueryGraphResponse {
+  repeated GraphEntity entities = 1;
+  repeated GraphRelation relations = 2;
+  string cypher_query = 3;
+}
+
+service GraphService {
+  rpc ExtractEntities(ExtractEntitiesRequest) returns (ExtractEntitiesResponse);
+  rpc QueryGraph(QueryGraphRequest) returns (QueryGraphResponse);
+}

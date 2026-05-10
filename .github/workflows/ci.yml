@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GO_VERSION: "1.23"
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  # ============================================================
+  # Go: lint, test, build
+  # ============================================================
+  go-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - name: Lint
+        uses: golangci/golangci-lint-action@v6
+        with:
+          version: latest
+          working-directory: .
+
+  go-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - name: Unit tests
+        run: go test -v -race -count=1 ./...
+
+  go-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - name: Build
+        run: go build ./...
+
+  # ============================================================
+  # Python: lint, test
+  # ============================================================
+  py-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install deps
+        run: |
+          cd py
+          pip install ruff
+      - name: Lint
+        run: cd py && ruff check .
+
+  py-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install deps
+        run: |
+          cd py
+          pip install pytest pytest-asyncio
+          pip install -e .
+      - name: Test
+        run: cd py && pytest -v
+
+  # ============================================================
+  # Docker build check
+  # ============================================================
+  docker-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build api-gateway image
+        run: docker build --target api-gateway -t knowkeep/api-gateway:ci -f deploy/Dockerfile .
+      - name: Build migrate image
+        run: docker build --target migrate-job -t knowkeep/migrate:ci -f deploy/Dockerfile .

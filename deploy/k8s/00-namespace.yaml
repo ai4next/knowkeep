@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: knowkeep
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: knowkeep-config
+  namespace: knowkeep
+data:
+  ENVIRONMENT: "production"
+  SERVICE_PORT: "8080"
+  GRPC_PORT: "8081"
+  PGHOST: "postgres.knowkeep.svc.cluster.local"
+  PGPORT: "5432"
+  PGDATABASE: "knowkeep"
+  REDIS_ADDR: "redis.knowkeep.svc.cluster.local:6379"
+  NATS_URL: "nats://nats.knowkeep.svc.cluster.local:4222"
+  MINIO_ENDPOINT: "minio.knowkeep.svc.cluster.local:9000"
+  NEO4J_URI: "bolt://neo4j.knowkeep.svc.cluster.local:7687"
+  MILVUS_ADDR: "milvus.knowkeep.svc.cluster.local:19530"
